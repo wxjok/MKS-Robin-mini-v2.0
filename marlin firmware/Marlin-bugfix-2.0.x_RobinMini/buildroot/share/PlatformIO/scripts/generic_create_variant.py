@@ -1,4 +1,4 @@
-import os,shutil
+import os,sys,shutil
 from SCons.Script import DefaultEnvironment
 from platformio import util
 
@@ -7,8 +7,10 @@ platform = env.PioPlatform()
 board = env.BoardConfig()
 
 FRAMEWORK_DIR = platform.get_package_dir("framework-arduinoststm32")
-assert os.path.isdir(FRAMEWORK_DIR)
-assert os.path.isdir("buildroot/share/PlatformIO/variants")
+if not os.path.isdir(FRAMEWORK_DIR):
+    sys.exit("Error: Framework directory not found: %s" % FRAMEWORK_DIR)
+if not os.path.isdir("buildroot/share/PlatformIO/variants"):
+    sys.exit("Error: Variants directory not found: buildroot/share/PlatformIO/variants")
 
 mcu_type = board.get("build.mcu")[:-2]
 variant = board.get("build.variant")
@@ -16,7 +18,8 @@ series = mcu_type[:7].upper() + "xx"
 variant_dir = os.path.join(FRAMEWORK_DIR, "variants", variant)
 
 source_dir = os.path.join("buildroot/share/PlatformIO/variants", variant)
-assert os.path.isdir(source_dir)
+if not os.path.isdir(source_dir):
+    sys.exit("Error: Variant source directory not found: %s" % source_dir)
 
 if not os.path.isdir(variant_dir):
     os.mkdir(variant_dir)

@@ -1190,9 +1190,10 @@ class output_window(Text):
 
   def _file_save_as(self):
     self.filename = fileDialog.asksaveasfilename(defaultextension='.txt')
-    f = open(self.filename, 'w')
-    f.write(self.get('1.0', 'end'))
-    f.close()
+    if not self.filename:
+      return
+    with open(self.filename, 'w') as f:
+      f.write(self.get('1.0', 'end'))
 
   def copy(self, event):
     try:

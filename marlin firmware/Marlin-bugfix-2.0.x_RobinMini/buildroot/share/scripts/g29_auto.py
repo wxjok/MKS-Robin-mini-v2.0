@@ -6,6 +6,7 @@
 # the new file will be created in the same folder.
 
 from __future__ import print_function
+import sys
 
 # your gcode-file/folder
 folder = './'
@@ -145,9 +146,12 @@ with open(input_file, 'r') as file:
             break
         if has_g1(line):
             gcode.append(line)
-file.close()
 
-start, end = get_lines(gcode, min_g1)
+result = get_lines(gcode, min_g1)
+if result is None:
+    print('ERROR: Could not detect layer boundaries in gcode file')
+    sys.exit(1)
+start, end = result
 for i in range(start, end):
     set_mima(gcode[i])
 
@@ -172,17 +176,12 @@ new_command = 'G29 L{0} R{1} F{2} B{3} P{4}\n'.format(min_x,
                                                       max_y,
                                                       probing_points)
 
-out_file = open(output_file, 'w')
-in_file = open(input_file, 'r')
-
-for line in in_file:
-    if line[:len(g29_keyword)].upper() == g29_keyword:
-        out_file.write(new_command)
-        print('write G29')
-    else:
-        out_file.write(line)
-
-file.close()
-out_file.close()
+with open(input_file, 'r') as in_file, open(output_file, 'w') as out_file:
+    for line in in_file:
+        if line[:len(g29_keyword)].upper() == g29_keyword:
+            out_file.write(new_command)
+            print('write G29')
+        else:
+            out_file.write(line)
 
 print('auto G29 finished')

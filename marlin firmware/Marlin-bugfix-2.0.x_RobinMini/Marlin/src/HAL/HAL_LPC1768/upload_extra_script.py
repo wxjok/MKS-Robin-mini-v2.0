@@ -9,6 +9,7 @@ target_filename = "FIRMWARE.CUR"
 target_drive = "REARM"
 
 import os
+import sys
 import platform
 current_OS = platform.system()
 Import("env")
@@ -48,6 +49,7 @@ try:
             try:
                 volume_info = str(subprocess.check_output('cmd /C dir ' + final_drive_name, stderr=subprocess.STDOUT))
             except Exception as e:
+                print("Could not read drive %s: %s" % (final_drive_name, e), file=sys.stderr)
                 continue
             else:
                 if target_drive in volume_info and target_file_found == False:  # set upload if not found target file yet
@@ -86,7 +88,8 @@ try:
             for drive in drives:
                 try:
                     files = os.listdir('/media/' + media + '/' + drive)
-                except:
+                except OSError as e:
+                    print("Could not list directory /media/%s/%s: %s" % (media, drive, e), file=sys.stderr)
                     continue
                 else:
                     if target_filename in files:
@@ -121,7 +124,8 @@ try:
         for drive in drives:
             try:
                 filenames = os.listdir('/Volumes/' + drive + '/')   # will get an error if the drive is protected
-            except:
+            except OSError as e:
+                print("Could not list directory /Volumes/%s/: %s" % (drive, e), file=sys.stderr)
                 continue
             else:
                 if target_filename in filenames:
