@@ -205,22 +205,20 @@ void menu_cancelobject();
 
   float raw_Ki, raw_Kd; // place-holders for Ki and Kd edits
 
-  // Helpers for editing PID Ki & Kd values
-  // grab the PID value out of the temp variable; scale it; then update the PID driver
-  void copy_and_scalePID_i(int16_t e) {
+  // Shared helper: scale a raw PID value, store it, and update the PID driver
+  static void _copy_and_scalePID(int16_t e, const bool is_d) {
     #if DISABLED(PID_PARAMS_PER_HOTEND) || HOTENDS == 1
       UNUSED(e);
     #endif
-    PID_PARAM(Ki, e) = scalePID_i(raw_Ki);
+    if (is_d)
+      PID_PARAM(Kd, e) = scalePID_d(raw_Kd);
+    else
+      PID_PARAM(Ki, e) = scalePID_i(raw_Ki);
     thermalManager.updatePID();
   }
-  void copy_and_scalePID_d(int16_t e) {
-    #if DISABLED(PID_PARAMS_PER_HOTEND) || HOTENDS == 1
-      UNUSED(e);
-    #endif
-    PID_PARAM(Kd, e) = scalePID_d(raw_Kd);
-    thermalManager.updatePID();
-  }
+
+  void copy_and_scalePID_i(int16_t e) { _copy_and_scalePID(e, false); }
+  void copy_and_scalePID_d(int16_t e) { _copy_and_scalePID(e, true); }
 
   #define _DEFINE_PIDTEMP_BASE_FUNCS(N) \
     void copy_and_scalePID_i_E##N() { copy_and_scalePID_i(N); } \

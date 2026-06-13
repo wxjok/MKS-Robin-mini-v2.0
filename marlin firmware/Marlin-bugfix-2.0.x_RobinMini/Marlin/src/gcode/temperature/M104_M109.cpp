@@ -44,39 +44,48 @@
 #endif
 
 /**
+ * Shared helper: resolve target extruder and apply hotend temperature.
+ * Returns the resolved target_extruder, or -1 if the command should abort.
+ * Sets `temp_out` to the parsed temperature value when a temperature parameter is found.
+ */
+static int8_t _resolve_target_extruder() {
+  #if ENABLED(MIXING_EXTRUDER) && MIXING_VIRTUAL_TOOLS > 1
+    return 0;
+  #else
+    const int8_t e = GcodeSuite::get_target_extruder_from_command();
+    return e;
+  #endif
+}
+
+static bool _apply_hotend_temp(const int8_t target_extruder, const int16_t temp) {
+  #if ENABLED(SINGLENOZZLE)
+    singlenozzle_temp[target_extruder] = temp;
+    if (target_extruder != active_extruder) return false;
+  #endif
+  thermalManager.setTargetHotend(temp, target_extruder);
+
+  #if ENABLED(DUAL_X_CARRIAGE)
+    if (dxc_is_duplicating() && target_extruder == 0)
+      thermalManager.setTargetHotend(temp ? temp + duplicate_extruder_temp_offset : 0, 1);
+  #endif
+  return true;
+}
+
+/**
  * M104: Set hot end temperature
  */
 void GcodeSuite::M104() {
 
   if (DEBUGGING(DRYRUN)) return;
 
-  #if ENABLED(MIXING_EXTRUDER) && MIXING_VIRTUAL_TOOLS > 1
-    constexpr int8_t target_extruder = 0;
-  #else
-    const int8_t target_extruder = get_target_extruder_from_command();
-    if (target_extruder < 0) return;
-  #endif
+  const int8_t target_extruder = _resolve_target_extruder();
+  if (target_extruder < 0) return;
 
   if (parser.seenval('S')) {
     const int16_t temp = parser.value_celsius();
-    #if ENABLED(SINGLENOZZLE)
-      singlenozzle_temp[target_extruder] = temp;
-      if (target_extruder != active_extruder) return;
-    #endif
-    thermalManager.setTargetHotend(temp, target_extruder);
-
-    #if ENABLED(DUAL_X_CARRIAGE)
-      if (dxc_is_duplicating() && target_extruder == 0)
-        thermalManager.setTargetHotend(temp ? temp + duplicate_extruder_temp_offset : 0, 1);
-    #endif
+    if (!_apply_hotend_temp(target_extruder, temp)) return;
 
     #if ENABLED(PRINTJOB_TIMER_AUTOSTART)
-      /**
-       * Stop the timer at the end of print. Start is managed by 'heat and wait' M109.
-       * We use half EXTRUDE_MINTEMP here to allow nozzles to be put into hot
-       * standby mode, for instance in a dual extruder setup, without affecting
-       * the running print timer.
-       */
       if (temp <= (EXTRUDE_MINTEMP) / 2) {
         print_job_timer.stop();
         ui.reset_status();
@@ -97,35 +106,17 @@ void GcodeSuite::M109() {
 
   if (DEBUGGING(DRYRUN)) return;
 
-  #if ENABLED(MIXING_EXTRUDER) && MIXING_VIRTUAL_TOOLS > 1
-    constexpr int8_t target_extruder = 0;
-  #else
-    const int8_t target_extruder = get_target_extruder_from_command();
-    if (target_extruder < 0) return;
-  #endif
+  const int8_t target_extruder = _resolve_target_extruder();
+  if (target_extruder < 0) return;
 
   const bool no_wait_for_cooling = parser.seenval('S'),
              set_temp = no_wait_for_cooling || parser.seenval('R');
   if (set_temp) {
     const int16_t temp = parser.value_celsius();
-    #if ENABLED(SINGLENOZZLE)
-      singlenozzle_temp[target_extruder] = temp;
-      if (target_extruder != active_extruder) return;
-    #endif
-    thermalManager.setTargetHotend(temp, target_extruder);
-
-    #if ENABLED(DUAL_X_CARRIAGE)
-      if (dxc_is_duplicating() && target_extruder == 0)
-        thermalManager.setTargetHotend(temp ? temp + duplicate_extruder_temp_offset : 0, 1);
-    #endif
+    if (!_apply_hotend_temp(target_extruder, temp)) return;
 
     #if ENABLED(PRINTJOB_TIMER_AUTOSTART)
-      /**
-       * Use half EXTRUDE_MINTEMP to allow nozzles to be put into hot
-       * standby mode, (e.g., in a dual extruder setup) without affecting
-       * the running print timer.
-       */
-      if (parser.value_celsius() <= (EXTRUDE_MINTEMP) / 2) {
+      if (temp <= (EXTRUDE_MINTEMP) / 2) {
         print_job_timer.stop();
         ui.reset_status();
       }

@@ -47,6 +47,29 @@
 #endif
 
 /**
+ * Shared helpers for M701/M702 filament load/unload commands.
+ * Both commands share identical park-point init, Z-axis lift/restore,
+ * toolhead save/restore, and mixing extruder setup logic.
+ */
+static xyz_pos_t _filament_change_park_point() {
+  xyz_pos_t park_point = NOZZLE_PARK_POINT;
+  #if ENABLED(NO_MOTION_BEFORE_HOMING)
+    if (axes_need_homing()) park_point.z = 0;
+  #endif
+  return park_point;
+}
+
+static void _filament_change_lift_z(const xyz_pos_t &park_point) {
+  if (park_point.z > 0)
+    do_blocking_move_to_z(_MIN(current_position.z + park_point.z, Z_MAX_POS), feedRate_t(NOZZLE_PARK_Z_FEEDRATE));
+}
+
+static void _filament_change_restore_z(const xyz_pos_t &park_point) {
+  if (park_point.z > 0)
+    do_blocking_move_to_z(_MAX(current_position.z - park_point.z, 0), feedRate_t(NOZZLE_PARK_Z_FEEDRATE));
+}
+
+/**
  * M701: Load filament
  *
  *  T<extruder> - Extruder number. Required for mixing extruder.
@@ -57,12 +80,7 @@
  *  Default values are used for omitted arguments.
  */
 void GcodeSuite::M701() {
-  xyz_pos_t park_point = NOZZLE_PARK_POINT;
-
-  #if ENABLED(NO_MOTION_BEFORE_HOMING)
-    // Don't raise Z if the machine isn't homed
-    if (axes_need_homing()) park_point.z = 0;
-  #endif
+  xyz_pos_t park_point = _filament_change_park_point();
 
   #if ENABLED(MIXING_EXTRUDER)
     const int8_t target_e_stepper = get_target_e_stepper_from_command();
@@ -80,26 +98,20 @@ void GcodeSuite::M701() {
     if (target_extruder < 0) return;
   #endif
 
-  // Z axis lift
   if (parser.seenval('Z')) park_point.z = parser.linearval('Z');
 
-  // Show initial "wait for load" message
   #if HAS_LCD_MENU
     lcd_pause_show_message(PAUSE_MESSAGE_LOAD, PAUSE_MODE_LOAD_FILAMENT, target_extruder);
   #endif
 
   #if EXTRUDERS > 1 && DISABLED(PRUSA_MMU2)
-    // Change toolhead if specified
     uint8_t active_extruder_before_filament_change = active_extruder;
     if (active_extruder != target_extruder)
       tool_change(target_extruder, false);
   #endif
 
-  // Lift Z axis
-  if (park_point.z > 0)
-    do_blocking_move_to_z(_MIN(current_position.z + park_point.z, Z_MAX_POS), feedRate_t(NOZZLE_PARK_Z_FEEDRATE));
+  _filament_change_lift_z(park_point);
 
-  // Load filament
   #if ENABLED(PRUSA_MMU2)
     mmu2.load_filament_to_nozzle(target_extruder);
   #else
@@ -119,21 +131,17 @@ void GcodeSuite::M701() {
     );
   #endif
 
-  // Restore Z axis
-  if (park_point.z > 0)
-    do_blocking_move_to_z(_MAX(current_position.z - park_point.z, 0), feedRate_t(NOZZLE_PARK_Z_FEEDRATE));
+  _filament_change_restore_z(park_point);
 
   #if EXTRUDERS > 1 && DISABLED(PRUSA_MMU2)
-    // Restore toolhead if it was changed
     if (active_extruder_before_filament_change != active_extruder)
       tool_change(active_extruder_before_filament_change, false);
   #endif
 
   #if ENABLED(MIXING_EXTRUDER)
-    mixer.T(old_mixing_tool); // Restore original mixing tool
+    mixer.T(old_mixing_tool);
   #endif
 
-  // Show status screen
   #if HAS_LCD_MENU
     lcd_pause_show_message(PAUSE_MESSAGE_STATUS);
   #endif
@@ -151,12 +159,7 @@ void GcodeSuite::M701() {
  *  Default values are used for omitted arguments.
  */
 void GcodeSuite::M702() {
-  xyz_pos_t park_point = NOZZLE_PARK_POINT;
-
-  #if ENABLED(NO_MOTION_BEFORE_HOMING)
-    // Don't raise Z if the machine isn't homed
-    if (axes_need_homing()) park_point.z = 0;
-  #endif
+  xyz_pos_t park_point = _filament_change_park_point();
 
   #if ENABLED(MIXING_EXTRUDER)
     const uint8_t old_mixing_tool = mixer.get_current_vtool();
@@ -184,26 +187,20 @@ void GcodeSuite::M702() {
     if (target_extruder < 0) return;
   #endif
 
-  // Z axis lift
   if (parser.seenval('Z')) park_point.z = parser.linearval('Z');
 
-  // Show initial "wait for unload" message
   #if HAS_LCD_MENU
     lcd_pause_show_message(PAUSE_MESSAGE_UNLOAD, PAUSE_MODE_UNLOAD_FILAMENT, target_extruder);
   #endif
 
   #if EXTRUDERS > 1 && DISABLED(PRUSA_MMU2)
-    // Change toolhead if specified
     uint8_t active_extruder_before_filament_change = active_extruder;
     if (active_extruder != target_extruder)
       tool_change(target_extruder, false);
   #endif
 
-  // Lift Z axis
-  if (park_point.z > 0)
-    do_blocking_move_to_z(_MIN(current_position.z + park_point.z, Z_MAX_POS), feedRate_t(NOZZLE_PARK_Z_FEEDRATE));
+  _filament_change_lift_z(park_point);
 
-  // Unload filament
   #if ENABLED(PRUSA_MMU2)
     mmu2.unload();
   #else
@@ -217,7 +214,6 @@ void GcodeSuite::M702() {
       else
     #endif
     {
-      // Unload length
       const float unload_length = -ABS(parser.seen('U') ? parser.value_axis_units(E_AXIS)
                                                         : fc_settings[target_extruder].unload_length);
 
@@ -229,21 +225,17 @@ void GcodeSuite::M702() {
     }
   #endif
 
-  // Restore Z axis
-  if (park_point.z > 0)
-    do_blocking_move_to_z(_MAX(current_position.z - park_point.z, 0), feedRate_t(NOZZLE_PARK_Z_FEEDRATE));
+  _filament_change_restore_z(park_point);
 
   #if EXTRUDERS > 1 && DISABLED(PRUSA_MMU2)
-    // Restore toolhead if it was changed
     if (active_extruder_before_filament_change != active_extruder)
       tool_change(active_extruder_before_filament_change, false);
   #endif
 
   #if ENABLED(MIXING_EXTRUDER)
-    mixer.T(old_mixing_tool); // Restore original mixing tool
+    mixer.T(old_mixing_tool);
   #endif
 
-  // Show status screen
   #if HAS_LCD_MENU
     lcd_pause_show_message(PAUSE_MESSAGE_STATUS);
   #endif

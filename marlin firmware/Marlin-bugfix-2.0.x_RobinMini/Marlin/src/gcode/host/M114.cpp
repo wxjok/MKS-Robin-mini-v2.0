@@ -48,14 +48,8 @@
   }
 
   void report_xyz(const xyz_pos_t &pos, const uint8_t precision=3) {
-    char str[12];
-    for (uint8_t a = X_AXIS; a <= Z_AXIS; a++) {
-      SERIAL_CHAR(' ');
-      SERIAL_CHAR(axis_codes[a]);
-      SERIAL_CHAR(':');
-      SERIAL_ECHO(dtostrf(pos[a], 1, precision, str));
-    }
-    SERIAL_EOL();
+    xyze_pos_t tmp = { pos.x, pos.y, pos.z, 0 };
+    report_xyze(tmp, 3, precision);
   }
   inline void report_xyz(const xyze_pos_t &pos) { report_xyze(pos, 3); }
 
