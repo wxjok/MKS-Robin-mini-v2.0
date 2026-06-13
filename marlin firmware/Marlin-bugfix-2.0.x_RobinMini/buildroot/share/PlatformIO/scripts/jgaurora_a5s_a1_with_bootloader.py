@@ -17,27 +17,33 @@ for i, flag in enumerate(env["LINKFLAGS"]):
 #append ${PROGNAME}.bin firmware after bootloader and save it as 'jgaurora_firmware.bin'
 def addboot(source,target,env):
 	firmware = open(target[0].path, "rb")
-	lengthfirmware = os.path.getsize(target[0].path)
-	bootloader_dir = "buildroot/share/PlatformIO/scripts/jgaurora_bootloader.bin"
-	bootloader = open(bootloader_dir, "rb")
-	lengthbootloader = os.path.getsize(bootloader_dir)
-	firmware_with_boothloader_dir = target[0].dir.path +'/firmware_with_bootloader.bin'
-	if os.path.exists(firmware_with_boothloader_dir):
-		os.remove(firmware_with_boothloader_dir)
-	firmwareimage = open(firmware_with_boothloader_dir, "wb")
-	position = 0
-	while position < lengthbootloader:
-		byte = bootloader.read(1)
-		firmwareimage.write(byte)
-		position += 1
-	position = 0
-	while position < lengthfirmware:
-		byte = firmware.read(1)
-		firmwareimage.write(byte)
-		position += 1
-	bootloader.close()
-	firmware.close()
-	firmwareimage.close()
+	try:
+		lengthfirmware = os.path.getsize(target[0].path)
+		bootloader_dir = "buildroot/share/PlatformIO/scripts/jgaurora_bootloader.bin"
+		bootloader = open(bootloader_dir, "rb")
+		try:
+			lengthbootloader = os.path.getsize(bootloader_dir)
+			firmware_with_boothloader_dir = target[0].dir.path +'/firmware_with_bootloader.bin'
+			if os.path.exists(firmware_with_boothloader_dir):
+				os.remove(firmware_with_boothloader_dir)
+			firmwareimage = open(firmware_with_boothloader_dir, "wb")
+			try:
+				position = 0
+				while position < lengthbootloader:
+					byte = bootloader.read(1)
+					firmwareimage.write(byte)
+					position += 1
+				position = 0
+				while position < lengthfirmware:
+					byte = firmware.read(1)
+					firmwareimage.write(byte)
+					position += 1
+			finally:
+				firmwareimage.close()
+		finally:
+			bootloader.close()
+	finally:
+		firmware.close()
 	firmware_without_bootloader_dir = target[0].dir.path+'/firmware_for_sd_upload.bin'
 	if os.path.exists(firmware_without_bootloader_dir):
 		os.remove(firmware_without_bootloader_dir)
