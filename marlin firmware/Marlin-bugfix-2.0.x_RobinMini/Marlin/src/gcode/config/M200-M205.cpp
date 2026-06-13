@@ -50,21 +50,27 @@
 #endif // !NO_VOLUMETRICS
 
 /**
+ * Shared helper for M201/M203: iterate over XYZE axes, resolve the
+ * per-extruder axis index, then call the provided setter.
+ */
+static void _set_per_axis_value(const int8_t target_extruder, void (*setter)(const uint8_t, float)) {
+  LOOP_XYZE(i) {
+    if (parser.seen(axis_codes[i])) {
+      const uint8_t a = (i == E_AXIS ? uint8_t(E_AXIS_N(target_extruder)) : i);
+      setter(a, parser.value_axis_units((AxisEnum)a));
+    }
+  }
+}
+
+/**
  * M201: Set max acceleration in units/s^2 for print moves (M201 X1000 Y1000)
  *
  *       With multiple extruders use T to specify which one.
  */
 void GcodeSuite::M201() {
-
   const int8_t target_extruder = get_target_extruder_from_command();
   if (target_extruder < 0) return;
-
-  LOOP_XYZE(i) {
-    if (parser.seen(axis_codes[i])) {
-      const uint8_t a = (i == E_AXIS ? uint8_t(E_AXIS_N(target_extruder)) : i);
-      planner.set_max_acceleration(a, parser.value_axis_units((AxisEnum)a));
-    }
-  }
+  _set_per_axis_value(target_extruder, planner.set_max_acceleration);
 }
 
 /**
@@ -73,15 +79,9 @@ void GcodeSuite::M201() {
  *       With multiple extruders use T to specify which one.
  */
 void GcodeSuite::M203() {
-
   const int8_t target_extruder = get_target_extruder_from_command();
   if (target_extruder < 0) return;
-
-  LOOP_XYZE(i)
-    if (parser.seen(axis_codes[i])) {
-      const uint8_t a = (i == E_AXIS ? uint8_t(E_AXIS_N(target_extruder)) : i);
-      planner.set_max_feedrate(a, parser.value_axis_units((AxisEnum)a));
-    }
+  _set_per_axis_value(target_extruder, planner.set_max_feedrate);
 }
 
 /**

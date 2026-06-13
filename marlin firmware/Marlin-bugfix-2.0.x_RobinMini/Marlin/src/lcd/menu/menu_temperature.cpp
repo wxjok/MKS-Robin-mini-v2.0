@@ -97,61 +97,41 @@ void _lcd_preheat(const int16_t endnum, const int16_t temph, const int16_t tempb
       ACTION_ITEM_N(N, MSG_PREHEAT_##M##_H, []{ _preheat_end(M-1, MenuItemBase::itemIndex); })
   #endif
 
-  void menu_preheat_m1() {
+  static uint8_t _preheat_material_index;
+
+  void _menu_preheat(const uint8_t m) {
+    _preheat_material_index = m;
     START_MENU();
     BACK_ITEM(MSG_TEMPERATURE);
     #if HOTENDS == 1
       #if HAS_HEATED_BED
-        ACTION_ITEM(MSG_PREHEAT_1, []{ _preheat_both(0, 0); });
-        ACTION_ITEM(MSG_PREHEAT_1_END, []{ _preheat_end(0, 0); });
+        ACTION_ITEM(m == 0 ? MSG_PREHEAT_1 : MSG_PREHEAT_2, []{ _preheat_both(_preheat_material_index, 0); });
+        ACTION_ITEM(m == 0 ? MSG_PREHEAT_1_END : MSG_PREHEAT_2_END, []{ _preheat_end(_preheat_material_index, 0); });
       #else
-        ACTION_ITEM(MSG_PREHEAT_1, []{ _preheat_end(0, 0); });
+        ACTION_ITEM(m == 0 ? MSG_PREHEAT_1 : MSG_PREHEAT_2, []{ _preheat_end(_preheat_material_index, 0); });
       #endif
     #elif HOTENDS > 1
       #if HAS_HEATED_BED
-        _PREHEAT_ITEMS(1,0);
+        if (m == 0) { _PREHEAT_ITEMS(1,0); }
+        else        { _PREHEAT_ITEMS(2,0); }
       #endif
-      for (uint8_t n = 1; n < HOTENDS; n++) PREHEAT_ITEMS(1,n);
-      ACTION_ITEM(MSG_PREHEAT_1_ALL, []() {
+      if (m == 0) { for (uint8_t n = 1; n < HOTENDS; n++) PREHEAT_ITEMS(1,n); }
+      else        { for (uint8_t n = 1; n < HOTENDS; n++) PREHEAT_ITEMS(2,n); }
+      ACTION_ITEM(m == 0 ? MSG_PREHEAT_1_ALL : MSG_PREHEAT_2_ALL, []() {
         #if HAS_HEATED_BED
-          _preheat_bed(0);
+          _preheat_bed(_preheat_material_index);
         #endif
-        HOTEND_LOOP() thermalManager.setTargetHotend(ui.preheat_hotend_temp[0], e);
+        HOTEND_LOOP() thermalManager.setTargetHotend(ui.preheat_hotend_temp[_preheat_material_index], e);
       });
     #endif // HOTENDS > 1
     #if HAS_HEATED_BED
-      ACTION_ITEM(MSG_PREHEAT_1_BEDONLY, []{ _preheat_bed(0); });
+      ACTION_ITEM(m == 0 ? MSG_PREHEAT_1_BEDONLY : MSG_PREHEAT_2_BEDONLY, []{ _preheat_bed(_preheat_material_index); });
     #endif
     END_MENU();
   }
 
-  void menu_preheat_m2() {
-    START_MENU();
-    BACK_ITEM(MSG_TEMPERATURE);
-    #if HOTENDS == 1
-      #if HAS_HEATED_BED
-        ACTION_ITEM(MSG_PREHEAT_2, []{ _preheat_both(1, 0); });
-        ACTION_ITEM(MSG_PREHEAT_2_END, []{ _preheat_end(1, 0); });
-      #else
-        ACTION_ITEM(MSG_PREHEAT_2, []{ _preheat_end(1, 0); });
-      #endif
-    #elif HOTENDS > 1
-      #if HAS_HEATED_BED
-        _PREHEAT_ITEMS(2,0);
-      #endif
-      for (uint8_t n = 1; n < HOTENDS; n++) PREHEAT_ITEMS(2,n);
-      ACTION_ITEM(MSG_PREHEAT_2_ALL, []() {
-        #if HAS_HEATED_BED
-          _preheat_bed(1);
-        #endif
-        HOTEND_LOOP() thermalManager.setTargetHotend(ui.preheat_hotend_temp[1], e);
-      });
-    #endif // HOTENDS > 1
-    #if HAS_HEATED_BED
-      ACTION_ITEM(MSG_PREHEAT_2_BEDONLY, []{ _preheat_bed(1); });
-    #endif
-    END_MENU();
-  }
+  void menu_preheat_m1() { _menu_preheat(0); }
+  void menu_preheat_m2() { _menu_preheat(1); }
 
   void lcd_cooldown() {
     thermalManager.zero_fan_speeds();
