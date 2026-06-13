@@ -2737,6 +2737,7 @@
   #define WIFI_PWD  "Wifi Password"
   //#define WEBSUPPORT        // Start a webserver with auto-discovery
   //#define OTASUPPORT        // Support over-the-air firmware updates
+  //#define OTA_PASSWORD "ChangeMe" // Set a password for OTA updates (strongly recommended)
 #endif
 
 /**

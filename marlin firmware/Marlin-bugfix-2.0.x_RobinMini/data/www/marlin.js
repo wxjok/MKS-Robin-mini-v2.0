@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const ws = new WebSocket(`ws://${location.host}/ws`);
+  const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${wsProto}//${location.host}/ws`);
 
   ws.onmessage = (e) => {
     if (typeof e.data === 'string') {
@@ -10,12 +11,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  const MAX_CMD_LENGTH = 96;
+
   document.getElementById('serial-command-form').addEventListener('submit', (e) => {
     e.preventDefault();
 
     let value = document.getElementById('serial-command').value.trim();
 
-    if (!value) return;
+    if (!value || value.length > MAX_CMD_LENGTH) return;
 
     ws.send(`${value}\n`);
 
