@@ -30,6 +30,10 @@
 #include <driver/timer.h>
 
 void OTA_init() {
+  #ifdef OTA_PASSWORD
+    ArduinoOTA.setPassword(OTA_PASSWORD);
+  #endif
+
   ArduinoOTA
     .onStart([]() {
       timer_pause(TIMER_GROUP_0, TIMER_0);

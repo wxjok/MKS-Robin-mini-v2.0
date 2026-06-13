@@ -111,8 +111,10 @@ void WebSocketSerial::begin(const long baud_setting) {
       case WS_EVT_PONG: break;                    // pong message was received (in response to a ping request maybe)
       case WS_EVT_DATA: {                         // data packet
         AwsFrameInfo * info = (AwsFrameInfo*)arg;
-        if (info->opcode == WS_TEXT || info->message_opcode == WS_TEXT)
+        if (info->opcode == WS_TEXT || info->message_opcode == WS_TEXT) {
+          if (len > RX_BUFFER_SIZE) len = RX_BUFFER_SIZE;
           this->rx_buffer.write(data, len);
+        }
       }
     }
   });

@@ -379,7 +379,7 @@ def open_file(path):
       subprocess.Popen([editor_path_atom, command])
 
     else:
-      os.system('xdg-open ' + file_path)
+      subprocess.call(['xdg-open', file_path])
 
   elif current_OS == 'Darwin':  # MAC
 
@@ -410,7 +410,7 @@ def open_file(path):
       subprocess.Popen([editor_path_atom, command])
 
     else:
-      os.system('open ' + file_path)
+      subprocess.call(['open', file_path])
 
 # end - open_file
 
@@ -845,27 +845,27 @@ def sys_PIO():
   global target_env
 
   import os
+  import subprocess
 
   print('build_type: ', build_type)
   print('starting platformio')
 
   if build_type == 'build':
-    # pio_result = os.system("echo -en '\033c'")
-    pio_result = os.system('platformio run -e ' + target_env)
+    pio_result = subprocess.call(['platformio', 'run', '-e', target_env])
   elif build_type == 'clean':
-    pio_result = os.system('platformio run --target clean -e ' + target_env)
+    pio_result = subprocess.call(['platformio', 'run', '--target', 'clean', '-e', target_env])
   elif build_type == 'upload':
-    pio_result = os.system('platformio run --target upload -e ' + target_env)
+    pio_result = subprocess.call(['platformio', 'run', '--target', 'upload', '-e', target_env])
   elif build_type == 'traceback':
-    pio_result = os.system('platformio run --target upload -e ' + target_env)
+    pio_result = subprocess.call(['platformio', 'run', '--target', 'upload', '-e', target_env])
   elif build_type == 'program':
-    pio_result = os.system('platformio run --target program -e ' + target_env)
+    pio_result = subprocess.call(['platformio', 'run', '--target', 'program', '-e', target_env])
   elif build_type == 'test':
-    pio_result = os.system('platformio test upload -e ' + target_env)
+    pio_result = subprocess.call(['platformio', 'test', 'upload', '-e', target_env])
   elif build_type == 'remote':
-    pio_result = os.system('platformio remote run --target program -e ' + target_env)
+    pio_result = subprocess.call(['platformio', 'remote', 'run', '--target', 'program', '-e', target_env])
   elif build_type == 'debug':
-    pio_result = os.system('platformio debug -e ' + target_env)
+    pio_result = subprocess.call(['platformio', 'debug', '-e', target_env])
   else:
     print('ERROR - unknown build type:  ', build_type)
     raise SystemExit(0)  # kill everything
